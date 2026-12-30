@@ -346,7 +346,8 @@ def is_trusted(url):
     return (
         parts.scheme == "https"
         and any(host == d or host.endswith("." + d) for d in allowed_domains)
-        and parts.path.endswith("/getGachaLog")
+        # The game versions this name: getGachaLog, getGachaLogV3, ...
+        and re.search(r"/getGachaLog(V[0-9]+)?$", parts.path) is not None
     )
 
 seen = set()

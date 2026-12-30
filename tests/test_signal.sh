@@ -148,6 +148,11 @@ run -q --no-copy
 check "finds a URL outside data_2"     test "$out" = "$expected_url"
 rm "$cache_dir/data_3"
 
+v3="https://public-operation-common-sg.hoyoverse.com/common/gacha_record/api/getGachaLogV3"
+write_cache "$(url_for "$valid_key" "$v3")"
+run -q --no-copy
+check "accepts a versioned endpoint"   test "$out" = "${expected_url/"$api"/"$v3"}"
+
 echo "Failures"
 write_cache "$(url_for "$expired_key" "$api")"
 run --no-copy

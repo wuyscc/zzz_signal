@@ -49,7 +49,7 @@ param([string]$GamePath)
     finally { $stream.Dispose() }
 
     # Only HoYoverse hosts over HTTPS are ever considered.
-    $pattern = 'https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(hoyoverse|mihoyo)\.com/[^\x00-\x20"]*getGachaLog\?[^\x00-\x20"]*'
+    $pattern = 'https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(hoyoverse|mihoyo)\.com/[^\x00-\x20"]*getGachaLog(V[0-9]+)?\?[^\x00-\x20"]*'
     $links = @([regex]::Matches($text, $pattern) | ForEach-Object { $_.Value })
     [array]::Reverse($links)
 
