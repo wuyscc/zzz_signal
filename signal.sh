@@ -330,25 +330,18 @@ mapfile -t urls < <(python3 - "${cache_path%/*}" <<'PY'
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
 
 cache_dir = Path(sys.argv[1])
 files = [cache_dir / name for name in ("data_2", "data_1", "data_3")]
 files += sorted(cache_dir.glob("f_*"), key=lambda p: p.stat().st_mtime, reverse=True)
 
-# Only ever send requests to official HTTPS endpoints, so a
-# tampered cache can't make the script contact another host.
-allowed_domains = ("hoyoverse.com", "mihoyo.com")
-
-def is_trusted(url):
-    parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    return (
-        parts.scheme == "https"
-        and any(host == d or host.endswith("." + d) for d in allowed_domains)
-        # The game versions this name: getGachaLog, getGachaLogV3, ...
-        and re.search(r"/getGachaLog(V[0-9]+)?$", parts.path) is not None
-    )
+# The same pattern as signal.ps1. It only matches official HTTPS
+# hosts, so a tampered cache can't point the script elsewhere.
+# The game versions the endpoint: getGachaLog, getGachaLogV3, ...
+pattern = re.compile(
+    rb'https://[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:hoyoverse|mihoyo)\.com/'
+    rb'[^\x00-\x20"]*getGachaLog(?:V[0-9]+)?\?[^\x00-\x20"]*'
+)
 
 seen = set()
 
@@ -356,15 +349,10 @@ for path in files:
     if not path.is_file():
         continue
     # Later in a file is usually newer.
-    for match in reversed(re.findall(rb'https://[^\x00-\x20"<>]+', path.read_bytes())):
+    for match in reversed(pattern.findall(path.read_bytes())):
         url = match.decode("utf-8", errors="ignore")
 
-        try:
-            trusted = is_trusted(url)
-        except ValueError:
-            trusted = False
-
-        if trusted and url not in seen:
+        if url not in seen:
             seen.add(url)
             print(url)
 PY
