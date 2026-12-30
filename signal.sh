@@ -375,8 +375,30 @@ if (( candidate_count == 0 )); then
     cache_dir="${cache_path%/*}"
     # Counts only, so this is safe to paste into a bug report.
     mentions() { grep -l -a -- "$1" "$cache_dir"/* 2>/dev/null | wc -l; }
+    # Shows how the entries look, with every value blanked, for a bug report.
+    mapfile -t shapes < <(python3 - "$cache_dir" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+seen = []
+for path in sorted(Path(sys.argv[1]).iterdir()):
+    if not path.is_file():
+        continue
+    for match in re.finditer(rb"[\x20-\x7e]*(?:getGachaLog|authkey)[\x20-\x7e]*", path.read_bytes()):
+        text = match.group().decode()
+        text = re.sub(r"(=|%3[Dd])(?:(?!&|%26| ).)*", r"\1...", text)
+        text = re.sub(r"[A-Za-z0-9+%]{28,}", "...", text)
+        line = f"{path.name}: {text[:220]}"
+        if line not in seen:
+            seen.append(line)
+
+print("\n".join(seen[-8:]))
+PY
+    )
     fail "No Search History URLs found in the cache." \
         "Cache files mentioning getGachaLog: $(mentions getGachaLog), authkey: $(mentions authkey)" \
+        "${shapes[@]}" \
         "" \
         "To fix this:" \
         "  1. Start Zenless Zone Zero" \

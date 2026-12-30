@@ -160,6 +160,13 @@ check "empty cache exits 1"            test "$rc" -eq 1
 check "no requests on empty cache"     test ! -s "$CURL_LOG"
 check "reports what the cache holds"   grep -q "getGachaLog: 0, authkey: 0" <<<"$err"
 
+secret="SECRETdddddddddddddddddddddddddddd"
+printf 'junk1/0/https://other.example/getGachaLog?authkey=%s&lang=en\0x=%s authkey %s' \
+    "$secret" "$secret" "$secret" >"$cache"
+run --no-copy
+check "shows the shape of the entry"   grep -q "data_2: .*getGachaLog?authkey=...&lang=..." <<<"$err"
+check "never shows the key"            lacks "SECRET" "$out$err"
+
 run --no-copy "$work/does-not-exist"
 check "bad path exits 1"               test "$rc" -eq 1
 check "says path does not exist"       grep -q "does not exist" <<<"$err"
