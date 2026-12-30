@@ -167,6 +167,13 @@ run --no-copy
 check "shows the shape of the entry"   grep -q "data_2: .*getGachaLog?authkey=...&lang=..." <<<"$err"
 check "never shows the key"            lacks "SECRET" "$out$err"
 
+# A big minified file in the cache must not stall the report.
+head -c 8000000 /dev/zero | tr '\0' a >"$cache_dir/f_000001"
+started=$SECONDS
+run --no-copy
+check "large cache files stay quick"   test "$((SECONDS - started))" -lt 10
+rm "$cache_dir/f_000001"
+
 run --no-copy "$work/does-not-exist"
 check "bad path exits 1"               test "$rc" -eq 1
 check "says path does not exist"       grep -q "does not exist" <<<"$err"

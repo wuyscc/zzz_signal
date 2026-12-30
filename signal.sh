@@ -385,11 +385,15 @@ seen = []
 for path in sorted(Path(sys.argv[1]).iterdir()):
     if not path.is_file():
         continue
-    for match in re.finditer(rb"[\x20-\x7e]*(?:getGachaLog|authkey)[\x20-\x7e]*", path.read_bytes()):
-        text = match.group().decode()
+    # Take whole printable runs first: one pass, however large the file is.
+    for run in re.findall(rb"[\x20-\x7e]{7,}", path.read_bytes()):
+        if b"getGachaLog" not in run and b"authkey" not in run:
+            continue
+        text = run.decode()
         text = re.sub(r"(=|%3[Dd])(?:(?!&|%26| ).)*", r"\1...", text)
         text = re.sub(r"[A-Za-z0-9+%]{28,}", "...", text)
-        line = f"{path.name}: {text[:220]}"
+        at = max(text.find("getGachaLog"), text.find("authkey"), 0)
+        line = f"{path.name}: {text[max(at - 150, 0):at + 100]}"
         if line not in seen:
             seen.append(line)
 
