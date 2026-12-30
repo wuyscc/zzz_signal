@@ -5,18 +5,33 @@ Scripts that print your Zenless Zone Zero Signal Search history link, for any tr
 - `signal.ps1` for Windows
 - `signal.sh` for Linux and Steam Deck
 
+## Track your pulls
+
+[zzz.wuys.cc](https://zzz.wuys.cc) keeps your Signal Search history and shows your pity, 50/50 results and banner stats.
+
+1. In game, open Signal Search history and let it load.
+2. Run the script for your system (below). It copies your history link.
+3. Paste the link on [zzz.wuys.cc](https://zzz.wuys.cc) and import. Save the recovery key it gives you.
+
+The link contains a temporary key to your history. Don't post it publicly. If it has expired, open the history in game again and rerun the script.
+
 ## Windows
 
-Open Signal Search history in game, then run in PowerShell:
+Run in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/wuyscc/zzz_signal/main/signal.ps1 | iex
 ```
 
-## Linux
+## Linux and Steam Deck
 
+Close the game, then run:
 
-The Linux script extracts your Zenless Zone Zero Search History (gacha log) URL from the game's local web cache on Linux, validates it, and copies it to your clipboard.
+```bash
+curl -fsSL https://raw.githubusercontent.com/wuyscc/zzz_signal/main/signal.sh | bash
+```
+
+The script reads the link from the game's web cache, checks that it works, and copies it to your clipboard. If it finds no link, it prints the matching cache entries with their values blanked, which is safe to include in a bug report (glance over it first).
 
 ## Requirements
 
@@ -32,12 +47,6 @@ Optional, for clipboard support (one of):
 - `xclip` or `xsel` (X11)
 
 ## Usage
-
-Open the in-game Search History, let it load, close the game, then run:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/wuyscc/zzz_signal/main/signal.sh | bash
-```
 
 If your install lives somewhere the auto-detect can't find (a non-Steam launcher, an unusual library path, etc.), pass the install folder explicitly. Since the script is being piped into `bash`, put the arguments after `-s --`:
 
