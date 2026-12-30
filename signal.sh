@@ -321,15 +321,20 @@ fi
 ok "Using $cache_label${cache_age:+ ${c_dim}(updated $cache_age)${c_reset}}"
 vdetail "$(pretty_path "$cache_path")"
 
-# Reads $cache_path directly (read-only, no copy needed even
-# while the game has the file open) and prints one unique URL
-# per line, newest first.
-mapfile -t urls < <(python3 - "$cache_path" <<'PY'
+# Reads the cache files directly (read-only, no copy needed even
+# while the game has them open) and prints one unique URL per
+# line, newest first. Long URLs can live outside data_2, and newer
+# game browsers put a site prefix in front of the URL, so look for
+# the URL anywhere in every cache file.
+mapfile -t urls < <(python3 - "${cache_path%/*}" <<'PY'
+import re
 import sys
+from pathlib import Path
 from urllib.parse import urlsplit
 
-with open(sys.argv[1], "rb") as f:
-    data = f.read()
+cache_dir = Path(sys.argv[1])
+files = [cache_dir / name for name in ("data_2", "data_1", "data_3")]
+files += sorted(cache_dir.glob("f_*"), key=lambda p: p.stat().st_mtime, reverse=True)
 
 # Only ever send requests to official HTTPS endpoints, so a
 # tampered cache can't make the script contact another host.
@@ -346,28 +351,33 @@ def is_trusted(url):
 
 seen = set()
 
-# Entries are separated by "1/0/"; search newest -> oldest.
-for part in reversed(data.split(b"1/0/")):
-    if not part.startswith(b"http") or b"getGachaLog" not in part:
+for path in files:
+    if not path.is_file():
         continue
+    # Later in a file is usually newer.
+    for match in reversed(re.findall(rb'https://[^\x00-\x20"<>]+', path.read_bytes())):
+        url = match.decode("utf-8", errors="ignore")
 
-    url = part.split(b"\0", 1)[0].decode("utf-8", errors="ignore").strip()
+        try:
+            trusted = is_trusted(url)
+        except ValueError:
+            trusted = False
 
-    try:
-        trusted = is_trusted(url)
-    except ValueError:
-        trusted = False
-
-    if trusted and url not in seen:
-        seen.add(url)
-        print(url)
+        if trusted and url not in seen:
+            seen.add(url)
+            print(url)
 PY
 )
 
 candidate_count="${#urls[@]}"
 
 if (( candidate_count == 0 )); then
+    cache_dir="${cache_path%/*}"
+    # Counts only, so this is safe to paste into a bug report.
+    mentions() { grep -l -a -- "$1" "$cache_dir"/* 2>/dev/null | wc -l; }
     fail "No Search History URLs found in the cache." \
+        "Cache files mentioning getGachaLog: $(mentions getGachaLog), authkey: $(mentions authkey)" \
+        "" \
         "To fix this:" \
         "  1. Start Zenless Zone Zero" \
         "  2. Open the Search History in-game" \

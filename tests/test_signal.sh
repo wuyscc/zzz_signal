@@ -136,6 +136,18 @@ run -q --no-copy
 check "untrusted hosts are skipped"    test "$rc" -eq 0
 check "never requests untrusted URLs"  lacks "EVILKEY" "$(cat "$CURL_LOG")"
 
+echo "Other cache layouts"
+write_cache
+printf 'junk1/0/_dk_https://hoyoverse.com https://hoyoverse.com %s\0' "$(url_for "$valid_key" "$api")" >"$cache"
+run -q --no-copy
+check "finds a site-prefixed entry"    test "$out" = "$expected_url"
+
+write_cache
+printf 'junk1/0/%s\0' "$(url_for "$valid_key" "$api")" >"$cache_dir/data_3"
+run -q --no-copy
+check "finds a URL outside data_2"     test "$out" = "$expected_url"
+rm "$cache_dir/data_3"
+
 echo "Failures"
 write_cache "$(url_for "$expired_key" "$api")"
 run --no-copy
@@ -146,6 +158,7 @@ write_cache
 run --no-copy
 check "empty cache exits 1"            test "$rc" -eq 1
 check "no requests on empty cache"     test ! -s "$CURL_LOG"
+check "reports what the cache holds"   grep -q "getGachaLog: 0, authkey: 0" <<<"$err"
 
 run --no-copy "$work/does-not-exist"
 check "bad path exits 1"               test "$rc" -eq 1
